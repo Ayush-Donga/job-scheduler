@@ -8,6 +8,12 @@ The `JobScheduler` processes directed acyclic graph (DAG) job execution models w
 
 ---
 
+## Architecture
+
+For complete implementation details, component diagrams, state lifecycle transitions, concurrency control flow, and failure propagation, see [Architecture Documentation](docs/ARCHITECTURE.md).
+
+---
+
 ## Features
 
 - **Dependency-Aware Scheduling**: Supports arbitrary dependency graphs where jobs start only after all prerequisite dependencies have succeeded.
