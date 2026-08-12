@@ -53,7 +53,7 @@ export class JobScheduler {
 
     const maxRetries = options?.retries ?? this.defaultRetries;
 
-    const record: InternalJobRecord & { isWaitingBackoff: boolean } = {
+    const record: InternalJobRecord = {
       id,
       handler,
       dependencies: new Set(dependencies),
@@ -161,24 +161,22 @@ export class JobScheduler {
   /**
    * Finds a job in 'pending' status whose dependencies have all succeeded and is not waiting on backoff.
    */
-  private findNextReadyJob(): (InternalJobRecord & { isWaitingBackoff: boolean }) | null {
+  private findNextReadyJob(): InternalJobRecord | null {
     for (const record of this.jobRecords.values()) {
-      const jobWithBackoff = record as InternalJobRecord & { isWaitingBackoff: boolean };
-
-      if (jobWithBackoff.status !== 'pending' || jobWithBackoff.isWaitingBackoff) {
+      if (record.status !== 'pending' || record.isWaitingBackoff) {
         continue;
       }
 
       // Check if all dependencies have succeeded
-      const allDependenciesSucceeded = Array.from(jobWithBackoff.dependencies).every(
+      const allDependenciesSucceeded = Array.from(record.dependencies).every(
         (dependencyId) => {
-          const depRecord = this.jobRecords.get(dependencyId);
-          return depRecord !== undefined && depRecord.status === 'succeeded';
+          const dependencyRecord = this.jobRecords.get(dependencyId);
+          return dependencyRecord !== undefined && dependencyRecord.status === 'succeeded';
         }
       );
 
       if (allDependenciesSucceeded) {
-        return jobWithBackoff;
+        return record;
       }
     }
 
@@ -188,9 +186,7 @@ export class JobScheduler {
   /**
    * Executes a job handler and manages completion or failure.
    */
-  private async executeJob(
-    record: InternalJobRecord & { isWaitingBackoff: boolean }
-  ): Promise<void> {
+  private async executeJob(record: InternalJobRecord): Promise<void> {
     try {
       await record.handler();
       record.status = 'succeeded';
@@ -205,7 +201,7 @@ export class JobScheduler {
    * Handles job failure, managing exponential backoff retries and permanent failure propagation.
    */
   private handleJobFailure(
-    record: InternalJobRecord & { isWaitingBackoff: boolean },
+    record: InternalJobRecord,
     _error: unknown
   ): void {
     // Release active concurrency slot immediately
@@ -242,15 +238,20 @@ export class JobScheduler {
    * Recursively propagates 'skipped' status to all direct and transitive dependents of a failed/skipped job.
    */
   private propagateSkip(failedJobId: string): void {
-    const queue: string[] = [];
     const failedRecord = this.jobRecords.get(failedJobId);
-
-    if (failedRecord) {
-      queue.push(...Array.from(failedRecord.dependents));
+    if (!failedRecord) {
+      return;
     }
 
-    while (queue.length > 0) {
-      const dependentId = queue.shift()!;
+    const queue: string[] = Array.from(failedRecord.dependents);
+    let queueIndex = 0;
+
+    while (queueIndex < queue.length) {
+      const dependentId = queue[queueIndex++];
+      if (!dependentId) {
+        continue;
+      }
+
       const dependentRecord = this.jobRecords.get(dependentId);
 
       if (dependentRecord && dependentRecord.status === 'pending') {

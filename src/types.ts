@@ -55,4 +55,6 @@ export interface InternalJobRecord {
    * maxRetries = 2 means 1 initial attempt + 2 retries = 3 total attempts maximum.
    */
   retryAttemptIndex: number;
+  /** Whether the job is currently waiting for backoff timer to expire after a failed attempt. */
+  isWaitingBackoff: boolean;
 }

@@ -37,7 +37,7 @@ flowchart TD
 - **`Execution Context`**: Runs async job handlers, updates job statuses, tracks `activeExecutionCount`, and triggers downstream processing.
 - **`Retry & Backoff`**: Manages retry attempt counts, releases active execution capacity immediately, and schedules backoff timers.
 - **`Failure Propagation`**: Executes Breadth-First Search (BFS) starting from failed jobs to transitively flag blocked dependents as `skipped`.
-- **`Status API`**: Exposes thread-safe snapshot queries for inspecting individual job status or the overall graph status.
+- **`Status API`**: Provides synchronous snapshot queries for inspecting individual job status or the current status of the overall graph.
 
 ---
 
@@ -164,7 +164,7 @@ flowchart TD
 1. **Scheduler Options (`validateSchedulerOptions`)**:
    - `maxConcurrency` must be an integer > 0.
    - `defaultRetries` must be an integer >= 0.
-   - `baseBackoffMs` must be a number >= 0.
+   - `baseBackoffMs` must be a finite non-negative number.
 2. **Job Options (`validateJobOptions`)**: `retries` must be an integer >= 0.
 3. **Registration Safety (`addJob`)**:
    - Rejects duplicate job IDs (`Job "X" already exists.`).

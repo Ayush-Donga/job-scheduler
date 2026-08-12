@@ -25,9 +25,11 @@ export class GraphValidator {
 
     if (
       options.baseBackoffMs !== undefined &&
-      (typeof options.baseBackoffMs !== 'number' || options.baseBackoffMs < 0)
+      (typeof options.baseBackoffMs !== 'number' ||
+        !Number.isFinite(options.baseBackoffMs) ||
+        options.baseBackoffMs < 0)
     ) {
-      throw new Error('baseBackoffMs must be a non-negative number.');
+      throw new Error('baseBackoffMs must be a finite non-negative number.');
     }
   }
 
