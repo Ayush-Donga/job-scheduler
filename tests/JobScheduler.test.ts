@@ -643,4 +643,20 @@ describe('JobScheduler', () => {
     const scheduler = new JobScheduler({ maxConcurrency: 2 });
     await expect(scheduler.run()).resolves.toBeUndefined();
   });
+
+  // 31. Invalid baseBackoffMs is rejected
+  it('31. invalid baseBackoffMs is rejected', () => {
+    expect(
+      () => new JobScheduler({ maxConcurrency: 1, baseBackoffMs: Number.NaN })
+    ).toThrow('baseBackoffMs must be a finite non-negative number.');
+    expect(
+      () => new JobScheduler({ maxConcurrency: 1, baseBackoffMs: Infinity })
+    ).toThrow('baseBackoffMs must be a finite non-negative number.');
+    expect(
+      () => new JobScheduler({ maxConcurrency: 1, baseBackoffMs: -Infinity })
+    ).toThrow('baseBackoffMs must be a finite non-negative number.');
+    expect(
+      () => new JobScheduler({ maxConcurrency: 1, baseBackoffMs: -50 })
+    ).toThrow('baseBackoffMs must be a finite non-negative number.');
+  });
 });
